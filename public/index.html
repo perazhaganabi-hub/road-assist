@@ -1,40 +1,27 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>RoadAssist AI</title>
-<link rel="stylesheet" href="style.css">
+  <title>RoadAssist AI</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-<h1>🚗 RoadAssist AI</h1>
+<h1 class="title">🚗 RoadAssist AI</h1>
 
-<button onclick="detectLocation()">📍 Detect My Location</button>
+<div class="box">
 
-<button onclick="showNearestPetrol()">⛽ Nearest Petrol Bunk</button>
+<button onclick="getLocation()">📍 Detect My Location</button>
 
-<button onclick="openFuelForm()">⛽ Petrol Request</button>
+<button onclick="loadPetrol()">⛽ Nearby Petrol Bunk</button>
 
-<button onclick="showMechanics()">🔧 Nearby Mechanic</button>
+<button onclick="loadMechanic()">🔧 Nearby Mechanic</button>
 
-<button class="sos" onclick="sendSOS()">🚨 SOS Emergency</button>
-
-<div id="map"></div>
-
-<div id="output"></div>
-
-<div id="fuelForm" class="formBox">
-
-<h2>Fuel Booking</h2>
-
-<input id="name" placeholder="Your Name">
-<input id="phone" placeholder="Phone Number">
-<input id="litre" placeholder="Petrol Litres Needed">
-
-<button onclick="submitFuel()">Submit Request</button>
+<button class="sos" onclick="sendSOS()">🚨 SOS</button>
 
 </div>
 
+<div id="output"></div>
 <script src="script.js"></script>
 
 </body>

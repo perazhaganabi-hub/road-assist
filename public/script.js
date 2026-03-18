@@ -1,243 +1,121 @@
-let userLat
-let userLon
+let lat, lon;
 
-const petrolBunks=[
-
-{
-name:"HP Petrol Pump - BR Agencies",
-lat:10.7861,
-lon:79.1385
-},
-
-{
-name:"Bharat Petroleum - Medical College Road",
-lat:10.7852,
-lon:79.1400
-},
-
-{
-name:"HP Petrol Pump - PK Petroleum Agencies",
-lat:10.7888,
-lon:79.1345
-},
-
-{
-name:"PK Petrol Bunk - New Bus Stand",
-lat:10.7895,
-lon:79.1350
-},
-
-{
-name:"Reliance Petrol Pump - Nirmala Nagar",
-lat:10.7831,
-lon:79.1423
-},
-
-{
-name:"Indian Oil - VRK Fuels Ramani Nagar",
-lat:10.7840,
-lon:79.1410
-},
-
-{
-name:"HP Petrol Pump - Ebenezer Fuels",
-lat:10.7868,
-lon:79.1378
-},
-
-{
-name:"HP Petrol Pump - Sivaraman & Co",
-lat:10.7848,
-lon:79.1362
-},
-
-{
-name:"Indian Oil - Sri Kirthi Agencies Vallam",
-lat:10.7223,
-lon:79.0838
-},
-
-{
-name:"HP Petrol Pump - MPVR Petroleum",
-lat:10.7920,
-lon:79.1285
+// 📍 Detect location
+function getLocation(){
+  navigator.geolocation.getCurrentPosition(pos=>{
+    lat = pos.coords.latitude;
+    lon = pos.coords.longitude;
+    alert("Location detected ✅");
+  });
 }
 
-]
+// ⛽ Petrol
+function loadPetrol(){
 
-const mechanics=[
+  fetch("/petrol",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({lat,lon})
+  })
+  .then(res=>res.json())
+  .then(data=>{
 
-{name:"Vallam Bike Service",lat:10.7210,lon:79.0835},
+    let div = document.getElementById("output");
+    div.innerHTML = "<h2>Nearby Petrol Bunks</h2>";
 
-{name:"Thanjavur Auto Garage",lat:10.7875,lon:79.1362},
+    data.sort((a,b)=>{
+      return getDistance(lat,lon,a.lat,a.lon) - getDistance(lat,lon,b.lat,b.lon);
+    });
 
-{name:"Royal Bike Mechanic Shop",lat:10.7845,lon:79.1412},
+    data.forEach(p=>{
 
-{name:"Rahman Nagar Mechanic Works",lat:10.7839,lon:79.1398},
+      let name = p.tags.name || "Petrol Bunk";
 
-{name:"New Bus Stand Bike Service",lat:10.7890,lon:79.1340},
+      div.innerHTML += `
+      <div class="card" onclick="openMap(${p.lat},${p.lon})">
+        ${name}<br>
 
-{name:"Ramani Nagar Auto Garage",lat:10.7842,lon:79.1405},
+        <button onclick="requestFuel(event,'${name}',${p.lat},${p.lon})">
+          📩 Request Fuel
+        </button>
+      </div>
+      `;
+    });
 
-{name:"AVP Nagar Mechanic Shed",lat:10.7850,lon:79.1370},
-
-{name:"Vallam Main Road Mechanic Shop",lat:10.7235,lon:79.0845}
-
-]
-
-function detectLocation(){
-
-navigator.geolocation.getCurrentPosition(function(pos){
-
-userLat=pos.coords.latitude
-userLon=pos.coords.longitude
-
-alert("Location detected!")
-
-showMap()
-
-})
-
+  });
 }
 
-function showMap(){
+// 🔧 Mechanic
+function loadMechanic(){
 
-document.getElementById("map").innerHTML=
+  fetch("/mechanic",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({lat,lon})
+  })
+  .then(res=>res.json())
+  .then(data=>{
 
-`<iframe
-width="100%"
-height="350"
-src="https://www.openstreetmap.org/export/embed.html?bbox=${userLon-0.01}%2C${userLat-0.01}%2C${userLon+0.01}%2C${userLat+0.01}&layer=mapnik&marker=${userLat}%2C${userLon}">
-</iframe>`
+    let div = document.getElementById("output");
+    div.innerHTML = "<h2>Nearby Mechanics</h2>";
 
+    data.forEach(m=>{
+      let name = m.tags.name || "Mechanic";
+
+      div.innerHTML += `
+      <div class="card" onclick="openMap(${m.lat},${m.lon})">
+        ${name}
+      </div>
+      `;
+    });
+
+  });
 }
 
-function distance(lat1,lon1,lat2,lon2){
-
-return Math.sqrt((lat1-lat2)**2+(lon1-lon2)**2)
-
+// 🗺 Open route
+function openMap(dlat,dlon){
+  window.open(`https://www.google.com/maps/dir/?api=1&destination=${dlat},${dlon}`);
 }
 
-function showNearestPetrol(){
+// 📩 Fuel request (SMS ready)
+function requestFuel(e,name,dlat,dlon){
 
-if(!userLat){
+  e.stopPropagation();
 
-alert("Detect location first")
+  let msg = `Hello ${name},
+I need fuel delivery.
 
-return
+My Location:
+https://maps.google.com/?q=${lat},${lon}`;
 
+  window.location.href = `sms:?body=${encodeURIComponent(msg)}`;
 }
 
-let nearest=null
-let minDist=999
-
-petrolBunks.forEach(b=>{
-
-let d=distance(userLat,userLon,b.lat,b.lon)
-
-if(d<minDist){
-
-minDist=d
-nearest=b
-
-}
-
-})
-
-const div=document.getElementById("output")
-
-div.innerHTML=
-
-`<div class="card">
-<b>Nearest Petrol Bunk:</b><br>
-${nearest.name}
-</div>`
-
-}
-
-function openFuelForm(){
-
-if(!userLat){
-
-alert("Detect location first")
-
-return
-
-}
-
-document.getElementById("fuelForm").style.display="block"
-
-}
-
-function submitFuel(){
-
-const name=document.getElementById("name").value
-const phone=document.getElementById("phone").value
-const litre=document.getElementById("litre").value
-
-alert("Fuel request submitted!")
-
-const message=
-
-"Fuel Request\nName:"+name+
-"\nPhone:"+phone+
-"\nLitres:"+litre+
-"\nLocation:\nhttps://maps.google.com/?q="+userLat+","+userLon
-
-window.location.href=`sms:?body=${encodeURIComponent(message)}`
-
-}
-
-function showMechanics(){
-
-const div=document.getElementById("output")
-
-div.innerHTML="<h2>Nearby Mechanics</h2>"
-
-mechanics.forEach(m=>{
-
-div.innerHTML+=`
-<div class="card">${m.name}</div>
-`
-
-})
-
-}
-
+// 🚨 SOS
 function sendSOS(){
 
-if(!userLat){
+  let msg = `EMERGENCY! I need help.
+My Location:
+https://maps.google.com/?q=${lat},${lon}`;
 
-alert("Detect location first")
-
-return
-
+  window.location.href =
+  `sms:6374493548?body=${encodeURIComponent(msg)}`;
 }
 
-const phone="6374493548"
+// 📏 Distance calculation
+function getDistance(lat1,lon1,lat2,lon2){
 
-const msg=
-"SOS ALERT!\nI need help.\nLocation:\nhttps://maps.google.com/?q="
-+userLat+","+userLon
+  let R = 6371;
+  let dLat = (lat2-lat1)*Math.PI/180;
+  let dLon = (lon2-lon1)*Math.PI/180;
 
-window.location.href=
-`sms:${phone}?body=${encodeURIComponent(msg)}`
+  let a =
+    Math.sin(dLat/2)*Math.sin(dLat/2) +
+    Math.cos(lat1*Math.PI/180)*
+    Math.cos(lat2*Math.PI/180)*
+    Math.sin(dLon/2)*Math.sin(dLon/2);
 
+  let c = 2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+
+  return R*c;
 }
-const express = require("express");
-const path = require("path");
-
-const app = express();
-const PORT = process.env.PORT || 3000;
-
-// static folder serve
-app.use(express.static(path.join(__dirname, "public")));
-
-// root route fix
-app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
-});
-
-app.listen(PORT, () => {
-  console.log("Server running on port " + PORT);
-}); 

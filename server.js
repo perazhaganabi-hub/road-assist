@@ -1,35 +1,52 @@
-const express = require("express")
-const app = express()
+const express = require("express");
+const axios = require("axios");
 
-app.use(express.json())
-app.use(express.static("public"))
+const app = express();
+app.use(express.json());
+app.use(express.static("public"));
 
-const petrolBunks = require("./petrolbunks.json")
-const mechanics = require("./mechanics.json")
+// ⛽ Petrol bunk
+app.post("/petrol", async (req, res) => {
+  const { lat, lon } = req.body;
 
-function distance(lat1,lon1,lat2,lon2){
-return Math.sqrt((lat1-lat2)**2+(lon1-lon2)**2)
-}
+  const query = `
+  [out:json];
+  node["amenity"="fuel"](around:3000,${lat},${lon});
+  out;
+  `;
 
-app.post("/nearby",(req,res)=>{
+  try {
+    const response = await axios.post(
+      "https://overpass-api.de/api/interpreter",
+      query
+    );
+    res.json(response.data.elements);
+  } catch {
+    res.status(500).json({ error: "Error fetching petrol bunk" });
+  }
+});
 
-const {lat,lon} = req.body
+// 🔧 Mechanic
+app.post("/mechanic", async (req, res) => {
+  const { lat, lon } = req.body;
 
-const bunks = petrolBunks.filter(b=>{
-return distance(lat,lon,b.lat,b.lon) < 0.1
-})
+  const query = `
+  [out:json];
+  node["shop"="car_repair"](around:3000,${lat},${lon});
+  out;
+  `;
 
-const mech = mechanics.filter(m=>{
-return distance(lat,lon,m.lat,m.lon) < 0.1
-})
+  try {
+    const response = await axios.post(
+      "https://overpass-api.de/api/interpreter",
+      query
+    );
+    res.json(response.data.elements);
+  } catch {
+    res.status(500).json({ error: "Error fetching mechanic" });
+  }
+});
 
-res.json({
-petrol:bunks,
-mechanics:mech
-})
-
-})
-
-app.listen(3000,()=>{
-console.log("Server running on 3000")
-})
+app.listen(3000, () => {
+  console.log("🔥 Server running at http://localhost:3000");
+});
